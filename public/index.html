@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gamadorn's Gabagool: Co-op Heist</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div id="lobby-screen">
+        <h1>Gamadorn's Gabagool</h1>
+        <div class="lobby-controls">
+            <button id="create-btn" class="btn">Create Room</button>
+            <div class="join-container">
+                <input type="text" id="room-code-input" placeholder="CODE" maxlength="4">
+                <button id="join-btn" class="btn">Join Room</button>
+            </div>
+        </div>
+        <div id="room-info" class="hidden">
+            <h2>Room Code: <span id="display-room-code">----</span></h2>
+            <div id="player-list"></div>
+            <button id="start-btn" class="btn hidden">Start Heist</button>
+            <p id="waiting-msg">Waiting for host to start...</p>
+        </div>
+        <div id="error-msg"></div>
+    </div>
+
+    <div id="game-ui" class="hidden">
+        <canvas id="game-canvas"></canvas>
+        <div id="hud">
+            <div id="xp-container">
+                <div id="xp-bar"></div>
+                <div id="level-display">Lvl 1</div>
+            </div>
+            <!-- <div class="score">Gabagool (XP): <span id="xp-display">0</span></div> --> 
+            <div class="health">HP: <span id="hp-display">100</span></div>
+            <div id="dash-display">Dash: <span id="dash-charges">2</span>/2</div>
+            <div id="controls-legend">
+                <p><strong>Controls:</strong></p>
+                <p>WASD / Arrows: Move</p>
+                <p>SPACE: Dash</p>
+            </div>
+        </div>
+        <div id="revive-overlay" class="hidden">Reviving... <div id="revive-bar"><div id="revive-progress"></div></div></div>
+        
+        <div id="levelup-screen" class="hidden">
+            <h2>LEVEL UP!</h2>
+            <p>Choose an Upgrade for the Team:</p>
+            <div id="upgrade-container">
+                <!-- Upgrades injected here -->
+            </div>
+        </div>
+
+        <div id="game-over-screen" class="hidden">
+            <h2>GAME OVER</h2>
+            <p>The Gabagool has been lost...</p>
+            <div class="controls">
+                <button id="restart-btn" class="btn hidden">Try Again</button>
+                <button id="quit-btn" class="btn">Quit to Menu</button>
+            </div>
+            <p id="waiting-restart-msg" class="hidden">Waiting for Host to restart...</p>
+        </div>
+
+        <div id="pause-menu" class="hidden">
+            <h2>PAUSED</h2>
+            <div class="controls">
+                <button id="resume-btn" class="btn">Resume</button>
+                <button id="quit-game-btn" class="btn">Quit to Menu</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="client.js"></script>
+</body>
+</html>
+
