@@ -5,17 +5,26 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gamadorn's Gabagool: Co-op Heist</title>
     <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Lobster&display=swap" rel="stylesheet">
 </head>
 <body>
     <div id="lobby-screen">
-        <h1>Gamadorn's Gabagool</h1>
+        <h1 class="italian-title">Gamadorn's Gabagool</h1>
+        
         <div class="lobby-controls">
-            <button id="create-btn" class="btn">Create Room</button>
+            <button id="create-btn" class="btn main-btn">Create Room</button>
+            
             <div class="join-container">
+                <input type="text" id="player-name-input" placeholder="PLAYER NAME" maxlength="12">
                 <input type="text" id="room-code-input" placeholder="CODE" maxlength="4">
                 <button id="join-btn" class="btn">Join Room</button>
             </div>
+
+            <button id="show-leaderboard-btn" class="btn gold-btn">🏆 Hall of Fame 🏆</button>
         </div>
+
         <div id="room-info" class="hidden">
             <h2>Room Code: <span id="display-room-code">----</span></h2>
             <div id="player-list"></div>
@@ -23,6 +32,14 @@
             <p id="waiting-msg">Waiting for host to start...</p>
         </div>
         <div id="error-msg"></div>
+
+        <div id="leaderboard-modal" class="hidden">
+            <div class="modal-content">
+                <span id="close-leaderboard" class="close">&times;</span>
+                <h2>Top Heists</h2>
+                <div id="leaderboard-list"></div>
+            </div>
+        </div>
     </div>
 
     <div id="game-ui" class="hidden">
@@ -35,6 +52,10 @@
             <!-- <div class="score">Gabagool (XP): <span id="xp-display">0</span></div> --> 
             <div class="health">HP: <span id="hp-display">100</span></div>
             <div id="dash-display">Dash: <span id="dash-charges">2</span>/2</div>
+            <div class="stats-row">
+                <div>Time: <span id="time-display">0</span>s</div>
+                <div>Kills: <span id="kills-display">0</span></div>
+            </div>
             <div id="controls-legend">
                 <p><strong>Controls:</strong></p>
                 <p>WASD / Arrows: Move</p>
@@ -54,6 +75,10 @@
         <div id="game-over-screen" class="hidden">
             <h2>GAME OVER</h2>
             <p>The Gabagool has been lost...</p>
+            <div id="score-submit-section" class="hidden">
+                <input type="text" id="team-name-input" placeholder="Enter Team Name" maxlength="15">
+                <button id="submit-score-btn" class="btn">Submit to Leaderboard</button>
+            </div>
             <div class="controls">
                 <button id="restart-btn" class="btn hidden">Try Again</button>
                 <button id="quit-btn" class="btn">Quit to Menu</button>
@@ -65,7 +90,7 @@
             <h2>PAUSED</h2>
             <div class="controls">
                 <button id="resume-btn" class="btn">Resume</button>
-                <button id="quit-game-btn" class="btn">Quit to Menu</button>
+                <button id="pause-quit-btn" class="btn">Quit to Menu</button>
             </div>
         </div>
     </div>
@@ -74,4 +99,3 @@
     <script src="client.js"></script>
 </body>
 </html>
-

@@ -29,6 +29,15 @@ const waitingRestartMsg = document.getElementById('waiting-restart-msg');
 const pauseMenu = document.getElementById('pause-menu');
 const resumeBtn = document.getElementById('resume-btn');
 const pauseQuitBtn = document.getElementById('pause-quit-btn');
+const leaderboardList = document.getElementById('leaderboard-list');
+const leaderboardModal = document.getElementById('leaderboard-modal');
+const showLeaderboardBtn = document.getElementById('show-leaderboard-btn');
+const closeLeaderboardBtn = document.getElementById('close-leaderboard');
+const timeDisplay = document.getElementById('time-display');
+const killsDisplay = document.getElementById('kills-display');
+const scoreSubmitSection = document.getElementById('score-submit-section');
+const teamNameInput = document.getElementById('team-name-input');
+const submitScoreBtn = document.getElementById('submit-score-btn');
 
 // Game State
 let myPlayerId = null;
@@ -47,7 +56,9 @@ let gameState = {
     nextLevelXp: 100,
     paused: false,
     isManualPause: false, 
-    gameOver: false
+    gameOver: false,
+    timeElapsed: 0,
+    killCount: 0
 };
 
 // Input State
@@ -71,6 +82,10 @@ resize();
 
 socket.on('connect', () => {
     console.log('Connected to server');
+});
+
+socket.on('leaderboardUpdate', (data) => {
+    renderLeaderboard(data);
 });
 
 socket.on('roomCreated', (data) => {
@@ -192,11 +207,45 @@ restartBtn.addEventListener('click', () => {
     }
 });
 
+if (submitScoreBtn) {
+    submitScoreBtn.addEventListener('click', () => {
+        const name = teamNameInput.value.trim() || "Anonymous Gabagoolers";
+        socket.emit('submitScore', {
+            teamName: name,
+            timeSeconds: gameState.timeElapsed,
+            kills: gameState.killCount
+        });
+        scoreSubmitSection.classList.add('hidden');
+        alert("Score Submitted!");
+    });
+}
+
 quitBtn.addEventListener('click', () => { window.location.reload(); });
 if (pauseQuitBtn) pauseQuitBtn.addEventListener('click', () => { window.location.reload(); });
 if (resumeBtn) resumeBtn.addEventListener('click', () => { 
     if (isHost) togglePause(); 
     else socket.emit('playerInput', { roomCode: myRoomCode, input: { type: 'togglePause' } });
+});
+
+// Leaderboard Modal Logic
+if (showLeaderboardBtn) {
+    showLeaderboardBtn.addEventListener('click', () => {
+        socket.emit('getLeaderboard'); // Fetch latest
+        leaderboardModal.classList.remove('hidden');
+    });
+}
+
+if (closeLeaderboardBtn) {
+    closeLeaderboardBtn.addEventListener('click', () => {
+        leaderboardModal.classList.add('hidden');
+    });
+}
+
+// Close modal if clicking outside content
+window.addEventListener('click', (e) => {
+    if (e.target === leaderboardModal) {
+        leaderboardModal.classList.add('hidden');
+    }
 });
 
 function setupLobbyUI(code) {
@@ -211,15 +260,36 @@ function renderPlayerList() {
         const div = document.createElement('div');
         div.className = 'player-item';
         div.style.color = p.color;
-        div.innerText = `${p.role} ${p.id === myPlayerId ? '(You)' : ''}`;
+        div.innerText = `${p.name} (${p.role}) ${p.id === myPlayerId ? '(You)' : ''}`;
         playerList.appendChild(div);
     });
+}
+
+function renderLeaderboard(data) {
+    if (!leaderboardList) return;
+    leaderboardList.innerHTML = ''; // Clear current
+    if (data.length === 0) {
+        leaderboardList.innerHTML = '<p>No scores yet! Be the first!</p>';
+        return;
+    }
+    const table = document.createElement('table');
+    table.className = 'leaderboard-table';
+    table.innerHTML = `<tr><th>Team</th><th>Time</th><th>Kills</th></tr>`;
+    data.forEach(row => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${row.teamName}</td><td>${Math.floor(row.timeSeconds)}s</td><td>${row.kills}</td>`;
+        table.appendChild(tr);
+    });
+    leaderboardList.appendChild(table);
 }
 
 function updateHUD() {
     const pct = Math.min(100, (gameState.xp / gameState.nextLevelXp) * 100);
     xpBar.style.width = `${pct}%`;
     levelDisplay.innerText = `Lvl ${gameState.level}`;
+    
+    if (timeDisplay) timeDisplay.innerText = Math.floor(gameState.timeElapsed) + "s";
+    if (killsDisplay) killsDisplay.innerText = gameState.killCount;
 
     const p = gameState.players[myPlayerId];
     if (p) {
@@ -257,12 +327,20 @@ function showLevelUpScreen(options) {
 
 function showGameOver() {
     gameOverScreen.classList.remove('hidden');
+    
+    // Show score
+    const scoreText = `Time: ${Math.floor(gameState.timeElapsed)}s | Kills: ${gameState.killCount}`;
+    // We can inject this text somewhere or just rely on HUD being visible behind? 
+    // Better to add a summary element.
+    
     if (isHost) {
         restartBtn.classList.remove('hidden');
         waitingRestartMsg.classList.add('hidden');
+        if (scoreSubmitSection) scoreSubmitSection.classList.remove('hidden'); // Allow host to submit for team
     } else {
         restartBtn.classList.add('hidden');
         waitingRestartMsg.classList.remove('hidden');
+        if (scoreSubmitSection) scoreSubmitSection.classList.add('hidden');
     }
 }
 
@@ -337,9 +415,12 @@ function initHostGame() {
     gameState.paused = false;
     gameState.isManualPause = false;
     gameState.gameOver = false;
+    gameState.timeElapsed = 0;
+    gameState.killCount = 0;
 
     gameOverScreen.classList.add('hidden'); 
     pauseMenu.classList.add('hidden');
+    if (scoreSubmitSection) scoreSubmitSection.classList.add('hidden');
     resize();
 
     players.forEach(p => {
@@ -365,12 +446,12 @@ function initHostGame() {
             stats: {
                 damageMult: 1,
                 speedMult: 1,
-                sizeMult: 1, // Global size modifier
+                sizeMult: 1, 
                 projectileCount: 1,
                 attackRate: 1,
                 weapons: {
-                    garlic: { active: false, dmg: 15.0, size: 1.5 }, // Significant Buff
-                    pizzaCutter: { active: false, dmg: 20.0, size: 1.3, count: 1, angle: 0 }, // Significant Buff
+                    garlic: { active: false, dmg: 15.0, size: 1.5 }, 
+                    pizzaCutter: { active: false, dmg: 20.0, size: 1.3, count: 1, angle: 0 }, 
                     cannoli: { active: false, dmg: 40.0, size: 1.0, count: 1, cooldown: 0 }
                 }
             }
@@ -420,11 +501,10 @@ function generateUpgrades() {
         { id: 'extra_cheese', name: 'Extra Cheese', icon: '🧀', desc: 'Heal 50% + Max HP' },
         { id: 'family_meal', name: 'Family Meal', icon: '🍝', desc: '+1 Projectile for everyone' },
         { id: 'kitchen_hands', name: 'Kitchen Hands', icon: '👐', desc: 'Atk Speed +15%' },
-        { id: 'big_portions', name: 'Big Portions', icon: '🍲', desc: 'Weapon Size +20%' }, // New Size Upgrade
+        { id: 'big_portions', name: 'Big Portions', icon: '🍲', desc: 'Weapon Size +20%' }, 
         { id: 'espresso', name: 'Espresso Shot', icon: '☕', desc: 'Speed & Atk Speed +10%' }
     ];
 
-    // Weapon Logic: If active, offer upgrades. If not, offer unlock.
     if (!weapons.garlic.active) {
         pool.push({ id: 'unlock_garlic', name: 'Garlic Aura', icon: '🥖', desc: 'Unlock: Dmgs nearby enemies' });
     } else {
@@ -483,12 +563,9 @@ function applyUpgrade(upgradeId) {
 
         if (upgradeId.startsWith('upgrade_')) {
             const parts = upgradeId.split('_'); 
-            // id format: upgrade_weaponKey_type
-            // parts[0]=upgrade, parts[1]=weaponKey, parts[2]=type
             let weaponKey = parts[1];
             const type = parts[2];
             
-            // Handle key mapping if needed, but createRandomWeaponUpgrade uses correct keys
             const w = stats.weapons[weaponKey];
             if (w) {
                 if (type === 'damage') w.dmg *= 1.25;
@@ -529,6 +606,8 @@ function hostGameLoop() {
     const dt = (now - lastTime) / 1000;
     lastTime = now;
     
+    gameState.timeElapsed += dt; // Track time
+
     let aliveCount = 0;
     for (const pid in gameState.players) {
         if (!gameState.players[pid].isGhost) aliveCount++;
@@ -749,6 +828,7 @@ function hostGameLoop() {
                 spawnDamageText(enemy.x, enemy.y, proj.damage);
                 hit = true;
                  if (enemy.hp <= 0) {
+                    gameState.killCount++; // Increment kills
                     const dropRoll = Math.random();
                     if (dropRoll < 0.05) { 
                         gameState.loot.push({ id: Math.random(), x: enemy.x, y: enemy.y, type: 'health', value: 25 });
@@ -781,6 +861,7 @@ function hostGameLoop() {
     gameState.enemies.forEach((enemy, index) => {
         if (enemy.hp <= 0) {
              gameState.loot.push({ id: Math.random(), x: enemy.x, y: enemy.y, type: 'xp', value: 10 });
+             gameState.killCount++;
              gameState.enemies.splice(index, 1);
              return;
         }
@@ -982,7 +1063,7 @@ function render() {
         ctx.fillStyle = 'white';
         ctx.font = '12px Arial';
         ctx.textAlign = 'center';
-        ctx.fillText(p.role, p.x, p.y - 35);
+        ctx.fillText(p.name || p.role, p.x, p.y - 35);
 
         if (!p.isGhost) {
             drawHealthBar(p.x, p.y - 30, p.hp, p.maxHp, '#00ff00', 40);

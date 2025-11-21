@@ -6,57 +6,149 @@ body {
     font-family: 'Courier New', Courier, monospace;
 }
 
+.italian-title {
+    font-family: 'Lobster', cursive;
+    font-size: 5rem;
+    color: #ff4500; /* Tomato Red */
+    text-shadow: 4px 4px 0px #006400; /* Dark Green Shadow */
+    margin-bottom: 2rem;
+    text-align: center;
+    letter-spacing: 2px;
+}
+
+/* Lobby Layout */
 #lobby-screen {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     height: 100vh;
-    background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('https://img.freepik.com/free-photo/delicious-pizza-indoors_23-2150873870.jpg?size=626&ext=jpg'); /* Placeholder bg */
+    background: linear-gradient(rgba(0,0,0,0.8), rgba(0,0,0,0.8)), url('https://img.freepik.com/free-photo/delicious-pizza-indoors_23-2150873870.jpg?size=626&ext=jpg');
     background-size: cover;
 }
 
-h1 {
-    font-size: 3rem;
-    color: #ff4500;
-    text-shadow: 2px 2px 0 #000;
-    margin-bottom: 2rem;
-    text-align: center;
-}
-
-.btn {
-    padding: 15px 30px;
-    font-size: 1.2rem;
-    cursor: pointer;
-    background-color: #ff4500;
-    color: white;
-    border: none;
-    border-radius: 5px;
-    margin: 10px;
-    transition: transform 0.1s;
-}
-
-.btn:hover {
-    background-color: #ff6347;
-    transform: scale(1.05);
+.lobby-controls {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 30px;
+    border-radius: 15px;
+    border: 2px solid #ffd700;
 }
 
 .join-container {
     display: flex;
     align-items: center;
+    gap: 10px;
+}
+
+#room-code-input, #player-name-input {
+    padding: 15px;
+    font-size: 1.2rem;
+    text-align: center;
+    border-radius: 5px;
+    border: 2px solid #fff;
+    background: rgba(255, 255, 255, 0.1);
+    color: white;
+    font-family: 'Courier New', monospace;
+    letter-spacing: 2px;
 }
 
 #room-code-input {
-    padding: 15px;
-    font-size: 1.2rem;
     width: 100px;
-    text-align: center;
-    margin-right: 10px;
-    border-radius: 5px;
-    border: none;
     text-transform: uppercase;
 }
 
+#player-name-input {
+    width: 200px;
+}
+
+#room-code-input::placeholder, #player-name-input::placeholder {
+    color: #aaa;
+}
+
+.btn {
+    padding: 15px 30px;
+    font-size: 1.3rem;
+    cursor: pointer;
+    color: white;
+    border: none;
+    border-radius: 5px;
+    transition: transform 0.1s, box-shadow 0.2s;
+    font-family: 'Lobster', cursive;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background-color: #ff4500; /* Default Fallback Red */
+}
+
+.btn:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 15px rgba(255, 255, 255, 0.3);
+}
+
+.main-btn {
+    background-color: #008000; /* Basil Green */
+    width: 100%;
+}
+
+.main-btn:hover {
+    background-color: #00a000;
+}
+
+#join-btn {
+    background-color: #ff4500; /* Tomato Red */
+}
+
+#join-btn:hover {
+    background-color: #ff6347;
+}
+
+.gold-btn {
+    background-color: #daa520;
+    color: #000;
+    width: 100%;
+    font-weight: bold;
+}
+
+.gold-btn:hover {
+    background-color: #ffd700;
+}
+
+#start-btn {
+    background-color: #008000; /* Basil Green */
+    width: 100%;
+    margin-top: 15px;
+}
+
+#start-btn:hover {
+    background-color: #00a000;
+}
+
+#submit-score-btn {
+    background-color: #008000; /* Basil Green */
+}
+#submit-score-btn:hover {
+    background-color: #00a000;
+}
+
+#restart-btn {
+    background-color: #daa520; /* Gold */
+    color: black;
+}
+#restart-btn:hover {
+    background-color: #ffd700;
+}
+
+#quit-btn, #pause-quit-btn, #quit-game-btn {
+    background-color: #ff4500; /* Tomato Red */
+}
+#quit-btn:hover, #pause-quit-btn:hover, #quit-game-btn:hover {
+    background-color: #ff6347;
+}
+
+/* ... Existing Game UI Styles ... */
 .hidden {
     display: none !important;
 }
@@ -67,6 +159,8 @@ h1 {
     border-radius: 10px;
     text-align: center;
     min-width: 300px;
+    margin-top: 20px;
+    border: 1px solid #444;
 }
 
 #player-list {
@@ -80,9 +174,11 @@ h1 {
 }
 
 #error-msg {
-    color: red;
+    color: #ff4500;
     margin-top: 20px;
     font-weight: bold;
+    font-size: 1.2rem;
+    text-shadow: 1px 1px 0 #000;
 }
 
 #game-ui {
@@ -198,6 +294,7 @@ canvas {
 }
 
 #levelup-screen h2 {
+    font-family: 'Lobster', cursive;
     color: #ffd700;
     font-size: 4rem;
     margin-bottom: 10px;
@@ -233,6 +330,7 @@ canvas {
 }
 
 .upgrade-card h3 {
+    font-family: 'Lobster', cursive;
     color: #00ffff;
     margin-bottom: 10px;
 }
@@ -263,6 +361,7 @@ canvas {
 }
 
 #game-over-screen h2 {
+    font-family: 'Lobster', cursive;
     color: #ff0000;
     font-size: 5rem;
     text-shadow: 0 0 10px black;
@@ -285,8 +384,105 @@ canvas {
 }
 
 #pause-menu h2 {
+    font-family: 'Lobster', cursive;
     color: white;
     font-size: 4rem;
     margin-bottom: 30px;
     text-shadow: 2px 2px 0 #000;
+}
+
+/* Stats Display */
+.stats-row {
+    display: flex;
+    gap: 20px;
+    font-size: 1.2rem;
+    color: #aaa;
+    margin-top: 5px;
+}
+
+/* Leaderboard Modal */
+#leaderboard-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background-color: rgba(0,0,0,0.8);
+    z-index: 200;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-content {
+    background-color: #222;
+    padding: 20px;
+    border: 2px solid #ffd700;
+    border-radius: 10px;
+    width: 80%;
+    max-width: 500px;
+    position: relative;
+    text-align: center;
+}
+
+.modal-content h2 {
+    font-family: 'Lobster', cursive;
+    color: #ffd700;
+    margin-bottom: 20px;
+}
+
+.close {
+    position: absolute;
+    top: 10px;
+    right: 20px;
+    color: #aaa;
+    font-size: 28px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.close:hover {
+    color: #fff;
+}
+
+#leaderboard-list {
+    width: 100%;
+    max-height: 300px;
+    overflow-y: auto;
+}
+
+.leaderboard-table {
+    width: 100%;
+    border-collapse: collapse;
+    color: white;
+}
+
+.leaderboard-table th, .leaderboard-table td {
+    border-bottom: 1px solid #444;
+    padding: 10px;
+    text-align: center;
+}
+
+.leaderboard-table th {
+    color: #ffd700;
+    font-family: 'Lobster', cursive;
+    font-size: 1.2rem;
+}
+
+#score-submit-section {
+    margin-top: 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+}
+
+#team-name-input {
+    padding: 10px;
+    font-size: 1.2rem;
+    text-align: center;
+    border-radius: 5px;
+    border: 2px solid #fff;
+    background: #333;
+    color: white;
 }

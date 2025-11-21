@@ -5,6 +5,29 @@ const server = http.createServer(app);
 const { Server } = require("socket.io");
 const io = new Server(server);
 const path = require('path');
+const sqlite3 = require('sqlite3').verbose();
+
+// Database Setup
+const db = new sqlite3.Database('leaderboard.db');
+db.serialize(() => {
+    db.run(`CREATE TABLE IF NOT EXISTS leaderboard (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        teamName TEXT,
+        timeSeconds REAL,
+        kills INTEGER,
+        date TEXT
+    )`);
+});
+
+function getLeaderboard(callback) {
+    db.all("SELECT teamName, timeSeconds, kills FROM leaderboard ORDER BY timeSeconds DESC LIMIT 10", (err, rows) => {
+        if (err) {
+            console.error(err);
+            return;
+        }
+        callback(rows);
+    });
+}
 
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -22,24 +45,30 @@ function generateRoomCode() {
 io.on('connection', (socket) => {
     console.log('A user connected:', socket.id);
 
-    socket.on('createRoom', () => {
+    // Send initial leaderboard
+    getLeaderboard((data) => socket.emit('leaderboardUpdate', data));
+
+    socket.on('createRoom', (playerName) => {
         const roomCode = generateRoomCode();
+        const role = 'Gamadorn';
+        const name = (playerName && playerName.trim().length > 0) ? playerName.trim() : role;
         rooms[roomCode] = {
             hostId: socket.id,
-            players: [{ id: socket.id, color: 'blue', role: 'Gamadorn' }], // Host is always Blue/Gamadorn
+            players: [{ id: socket.id, color: 'blue', role: role, name: name }], // Host is always Blue/Gamadorn
             gameState: null,
             started: false
         };
         socket.join(roomCode);
         socket.emit('roomCreated', { roomCode, playerId: socket.id, role: 'host' });
         io.to(roomCode).emit('playerListUpdate', rooms[roomCode].players);
-        console.log(`Room created: ${roomCode} by ${socket.id}`);
+        console.log(`Room created: ${roomCode} by ${socket.id} (${name})`);
     });
 
-    socket.on('joinRoom', (roomCode) => {
+    socket.on('joinRoom', ({ roomCode, playerName }) => {
         roomCode = roomCode.toUpperCase();
         const room = rooms[roomCode];
         if (room) {
+            // ... existing checks ...
             if (room.players.length >= 4) {
                 socket.emit('error', 'Room is full');
                 return;
@@ -52,11 +81,16 @@ io.on('connection', (socket) => {
             const colors = ['blue', 'red', 'green', 'yellow'];
             const roles = ['Gamadorn', 'Meatball Mario', 'Luigi\'s Cousin', 'Yellow Guy'];
             const playerIndex = room.players.length;
+            const role = roles[playerIndex];
+            const name = (playerName && playerName.trim().length > 0) ? playerName.trim() : role;
             
             const newPlayer = { 
                 id: socket.id, 
                 color: colors[playerIndex], 
-                role: roles[playerIndex] 
+                role: role,
+                name: name,
+                hp: 100,
+                role: role
             };
             
             room.players.push(newPlayer);
@@ -64,7 +98,7 @@ io.on('connection', (socket) => {
             
             socket.emit('roomJoined', { roomCode, playerId: socket.id, role: 'client', playerIndex });
             io.to(roomCode).emit('playerListUpdate', room.players);
-            console.log(`User ${socket.id} joined room ${roomCode}`);
+            console.log(`User ${socket.id} (${name}) joined room ${roomCode}`);
         } else {
             socket.emit('error', 'Room not found');
         }
@@ -92,6 +126,10 @@ io.on('connection', (socket) => {
             } else if (input.type === 'selectUpgrade') {
                 // Forward selection to Host
                 io.to(room.hostId).emit('remoteSelectUpgrade', { playerId: socket.id, upgradeId: input.upgradeId });
+            } else if (input.type === 'hostRestart') {
+                // Handled by restart btn listener already, but good for consistency
+            } else if (input.type === 'togglePause') {
+                io.to(room.hostId).emit('remoteTogglePause');
             } else {
                 // Standard Input
                 io.to(room.hostId).emit('remotePlayerInput', { playerId: socket.id, input });
@@ -102,6 +140,20 @@ io.on('connection', (socket) => {
     // Host sends game state, Server broadcasts to room
     socket.on('gameState', ({ roomCode, state }) => {
         socket.to(roomCode).emit('gameStateUpdate', state);
+    });
+
+    // Leaderboard Events
+    socket.on('submitScore', ({ teamName, timeSeconds, kills }) => {
+        const stmt = db.prepare("INSERT INTO leaderboard (teamName, timeSeconds, kills, date) VALUES (?, ?, ?, ?)");
+        stmt.run(teamName, timeSeconds, kills, new Date().toISOString());
+        stmt.finalize();
+        
+        // Broadcast update to everyone
+        getLeaderboard((data) => io.emit('leaderboardUpdate', data));
+    });
+
+    socket.on('getLeaderboard', () => {
+        getLeaderboard((data) => socket.emit('leaderboardUpdate', data));
     });
 
     socket.on('disconnect', () => {
@@ -132,4 +184,3 @@ const PORT = process.env.PORT || 3000;
 server.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
 });
-
